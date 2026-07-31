@@ -1,7 +1,7 @@
 const express = require('express');
 const app = express()
 const cors = require('cors')
-const { MongoClient, ServerApiVersion, Db } = require('mongodb');
+const { MongoClient, ServerApiVersion, Db, ObjectId } = require('mongodb');
 const port = 3000
 
 app.use(cors())
@@ -38,6 +38,14 @@ async function run() {
             const result = await coursesCollection.find().sort({ rating: -1,students: -1,}).limit(6).toArray();
             res.send(result);
         });
+
+        app.get('/courses/:id',async(req,res)=>{
+            const {id} = req.params;
+            const objectId = new ObjectId(id);
+            const result = await coursesCollection.findOne({_id :objectId});
+
+            res.send(result)
+        })
 
 
 
