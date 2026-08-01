@@ -39,12 +39,26 @@ async function run() {
             res.send(result);
         });
 
+        // course details
         app.get('/courses/:id',async(req,res)=>{
             const {id} = req.params;
             const objectId = new ObjectId(id);
             const result = await coursesCollection.findOne({_id :objectId});
 
             res.send(result)
+        })
+
+        // add course
+
+        app.post('/courses',async(req,res)=>{
+            const data = req.body;
+            //console.log(data)
+            const result =await coursesCollection.insertOne(data);
+
+            res.send({
+                success: true,
+                result
+            })
         })
 
 
