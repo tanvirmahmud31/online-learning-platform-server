@@ -27,6 +27,7 @@ async function run() {
 
         const db = client.db('online-courses')
         const coursesCollection = db.collection('courses')
+        const enrollCollection = db.collection('enrolls');
 
         app.get('/courses', async (req, res) => {
             const result = await coursesCollection.find().toArray()
@@ -35,25 +36,36 @@ async function run() {
         })
 
         app.get("/popular-courses", async (req, res) => {
-            const result = await coursesCollection.find().sort({ rating: -1,students: -1,}).limit(6).toArray();
+            const result = await coursesCollection.find().sort({ rating: -1, students: -1, }).limit(6).toArray();
             res.send(result);
         });
 
         // course details
-        app.get('/courses/:id',async(req,res)=>{
-            const {id} = req.params;
+        app.get('/courses/:id', async (req, res) => {
+            const { id } = req.params;
             const objectId = new ObjectId(id);
-            const result = await coursesCollection.findOne({_id :objectId});
+            const result = await coursesCollection.findOne({ _id: objectId });
 
             res.send(result)
         })
 
         // add course
 
-        app.post('/courses',async(req,res)=>{
+        app.post('/courses', async (req, res) => {
             const data = req.body;
             //console.log(data)
-            const result =await coursesCollection.insertOne(data);
+            const result = await coursesCollection.insertOne(data);
+
+            res.send({
+                success: true,
+                result
+            })
+        })
+        // my courses
+
+        app.get('/my-courses', async (req, res) => {
+            const email = req.query.email
+            const result = await coursesCollection.find({ instructorEmail: email }).toArray();
 
             res.send({
                 success: true,
@@ -61,10 +73,75 @@ async function run() {
             })
         })
 
+        // delete course
 
+        app.delete('/courses/:id', async (req, res) => {
+            const { id } = req.params;
+            const objectId = new ObjectId(id);
+            const result = await coursesCollection.deleteOne({ _id: objectId });
 
+            res.send({
+                success: true,
+                result
+            })
+        })
 
+        app.get("/search", async (req, res) => {
+            const search_text = req.query.search
+            const result = await coursesCollection.find({ title: { $regex: search_text, $options: "i" } }).toArray()
+            res.send(result)
+        })
 
+        // update courses
+
+        app.put('/courses/:id', async (req, res) => {
+            const { id } = req.params;
+            const data = req.body;
+            const objectId = new ObjectId(id);
+
+            const filtered = { _id: objectId };
+            const update = {
+                $set: data,
+            }
+            const result = await coursesCollection.updateOne(filtered, update);
+
+            res.send(result)
+        })
+
+        // enroll in a course
+        // was "/enrolls/:id" but the frontend posts to plain "/enrolls" with
+        // no id in the URL, so the old route never matched (404).
+        app.post("/enrolls", async (req, res) => {
+            const data = req.body
+            const result = await enrollCollection.insertOne(data)
+
+            //   const filter = {_id: new ObjectId(id)}
+            //   const update = {
+            //     $inc: {
+            //       downloads: 1
+            //     }
+            //   }
+            //   const downloadCounted = await modelCollection.updateOne(filter, update)
+
+            res.send({
+                success: true,
+                result
+            })
+        })
+
+        // my enrolled courses
+        // was filtering by "instructorEmail" (the course creator's email),
+        // so a student's own enrollments never showed up. Enroll documents
+        // carry the enrolling student's email as "studentEmail".
+        app.get('/my-enrolls', async (req, res) => {
+            const email = req.query.email;
+            const result = await enrollCollection.find({ studentEmail: email }).toArray();
+
+            res.send({
+                success: true,
+                result
+            })
+        })
 
 
 
