@@ -131,9 +131,7 @@ async function run() {
         })
 
         // my enrolled courses
-        // was filtering by "instructorEmail" (the course creator's email),
-        // so a student's own enrollments never showed up. Enroll documents
-        // carry the enrolling student's email as "studentEmail".
+        
         app.get('/my-enrolls', async (req, res) => {
             const email = req.query.email;
             const result = await enrollCollection.find({ studentEmail: email }).toArray();
